@@ -2,24 +2,88 @@
 title: "preprocessing"
 ---
 
-[not yet written]{.note-status}
+## what happens before fitting
 
-## intuition
+- preprocessing converts raw observations into consistent inputs: check types, units, duplicates, missingness, categories, and feature scales
+- start with the unit of observation and split strategy; repeated samples from one patient belong together when evaluating transfer to new patients
+- fit imputation, encoding, scaling, and feature selection only on the training portion of each fold
+- apply the fitted transformation unchanged to validation and test data; see [feature engineering](feature-engineering.qmd) for method-specific choices
 
-[notes to come.]{.note-placeholder}
+## a reproducible data contract
 
-## maths
+- a data contract states expected columns, types, units, allowed values, and the meaning of each row
+- keep raw inputs separate from derived features, split manifests, and outputs so generated files cannot silently become new inputs
+- a split manifest records which sample or patient belongs to each split; preserve identifiers for joining data, while excluding inappropriate identifier features from the model
+- class resampling belongs inside training folds; evaluation should reflect the population or explicitly defined sampling scheme of interest
 
-[equations and explanations to come.]{.note-placeholder}
+## mixed numeric and categorical inputs
 
-## example
+```python
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+train = pd.DataFrame({
+    "age": [30.0, np.nan, 55.0], "site": ["a", "b", "a"]
+})
+new = pd.DataFrame({"age": [45.0], "site": ["c"]})
+prep = ColumnTransformer([
+    ("numeric", make_pipeline(SimpleImputer(strategy="median"),
+                              StandardScaler()), ["age"]),
+    ("category", OneHotEncoder(handle_unknown="ignore"), ["site"]),
+])
+train_features = prep.fit_transform(train)
+new_features = prep.transform(new)
+print(train_features.shape, new_features.shape)
+```
 
-## practical considerations
+- pandas holds the mixed table; scikit-learn’s `ColumnTransformer` applies different operations to named column groups
+- the unseen site is encoded without learning new test-set categories; monitor unknown-category rates because successful transformation does not guarantee reliable predictions
+- for cross-validation, put this preprocessor and the estimator into one pipeline and pass the whole pipeline to the search procedure
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+## pytorch datasets and data loaders
+
+- a map-style `Dataset` defines `__len__` for its size and `__getitem__` for retrieving one sample
+- a `DataLoader` batches samples and can shuffle training order or load with worker processes
+- lazy loading reads each image or array when requested rather than keeping the whole collection in memory
+
+```python
+from pathlib import Path
+import numpy as np
+import torch
+from torch.utils.data import Dataset, DataLoader
+
+class ArrayDataset(Dataset):
+    def __init__(self, paths, labels):
+        if len(paths) != len(labels):
+            raise ValueError("paths and labels must align")
+        self.paths = [Path(p) for p in paths]
+        self.labels = labels
+
+    def __len__(self):
+        return len(self.paths)
+
+    def __getitem__(self, index):
+        array = np.load(self.paths[index], allow_pickle=False)
+        x = torch.as_tensor(array, dtype=torch.float32)
+        y = torch.tensor(self.labels[index], dtype=torch.long)
+        return x, y
+
+# replace these with your own aligned, fixed-shape .npy files and labels
+# dataset = ArrayDataset(paths, labels)
+# loader = DataLoader(dataset, batch_size=16, shuffle=True, num_workers=0,
+#                     generator=torch.Generator().manual_seed(42))
+```
+
+- use only training-split paths in the training loader; shuffle training batches when appropriate and keep validation order deterministic
+- default batching requires compatible shapes; crop, pad, or supply a custom collate function for variable-sized inputs
+- inspect one batch’s shape, range, dtype, and label alignment before training; a decreasing loss cannot diagnose every input error
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: common pitfalls](https://scikit-learn.org/stable/common_pitfalls.html)
+- [scikit-learn: column transformer](https://scikit-learn.org/stable/modules/compose.html#columntransformer-for-heterogeneous-data)
+- [pytorch: datasets and data loaders](https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html)

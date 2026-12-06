@@ -14,7 +14,9 @@ personal machine learning study notes by [nainika gupta](https://nainikagupta02.
 - dimensionality reduction
 - comparisons
 
-feature engineering, curse of dimensionality, gradient descent, covariance matrix, residuals & the bias–variance tradeoff, and the supervised learning overview have been added as concise notes adapted from my study pages. the remaining topics are placeholders.
+the topic pages are concise notes adapted from my original study pages, with supplementary explanations and official references. the model and dimensionality-reduction pages include equations, parameter guidance, worked code examples, and ways to interpret results.
+
+preprocessing includes pytorch datasets and data loaders. the unsupervised overview introduces additional methods such as hierarchical clustering, gaussian mixtures, anomaly detection, autoencoders, and topic modelling; these introductory summaries are not standalone tutorials.
 
 ## fill in a note
 
@@ -32,3 +34,9 @@ copy `templates/note.qmd`, give it a title, and save it in the appropriate secti
 ## local preview
 
 install quarto 1.9.38 or newer, then run `quarto preview` from this folder. use `quarto render` to build the site in `_site/`.
+
+## run the examples
+
+use a separate python environment and install `numpy`, `pandas`, and `scikit-learn`. the umap example additionally needs `umap-learn`, and the data-loading example needs `torch`.
+
+the newly filled model, clustering, decomposition, and preprocessing examples were checked with python 3.12, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.2, umap-learn 0.6.0, and pytorch 2.15.0. they use synthetic data or scikit-learn's bundled digits data; the lazy-loading class expects your own fixed-shape `.npy` files.

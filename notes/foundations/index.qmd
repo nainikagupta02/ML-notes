@@ -5,7 +5,7 @@ toc: false
 
 the basic ideas and mathematical building blocks.
 
-probability basics, pac learning, occam's razor in ml, eigenvalues & eigenvectors, covariance matrix, distance metrics, and curse of dimensionality are available below; the overview is still being written.
+start with the overview, then explore the mathematical ideas used throughout the model notes
 
 ::: {.topic-index}
 

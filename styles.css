@@ -19,4 +19,7 @@ h2 { font-size: 1.35rem; font-weight: 600; }
 .topic-index li { padding: .2rem 0; }
 .note-placeholder { color: #7b838b; font-size: .92rem; }
 #quarto-margin-sidebar { font-size: .85rem; }
+/* Let long equations scroll within the reading column on small screens. */
+main .math.display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+main .math.display mjx-container { padding: .25rem 0; }
 @media (max-width: 600px) { .topic-grid { grid-template-columns: 1fr; } h1 { font-size: 1.75rem; } }

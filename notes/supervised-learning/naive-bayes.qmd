@@ -2,24 +2,68 @@
 title: "naive bayes"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- naive bayes predicts a class by combining how common that class is with how likely its features are under that class
+- the naive assumption is conditional independence of features given the class, not unconditional independence across the whole dataset
+- fitting estimates priors and feature-distribution parameters; prediction combines these estimates without iterative boundary optimisation
 
-## maths
+## mathematical formulation
 
-[equations and explanations to come.]{.note-placeholder}
+$$
+P(c\mid x)\propto P(c)\prod_{j=1}^{p}P(x_j\mid c)
+$$
 
-## example
+$$
+\hat c=\operatorname*{arg\,max}_c\left[\log P(c)+\sum_j\log P(x_j\mid c)\right]
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+- the posterior is the class probability after observing features; the prior is $P(c)$ and feature likelihoods are $P(x_j\mid c)$
+- log probabilities avoid underflow from multiplying many small values; normalising the class scores gives posterior estimates under the model
 
-## practical considerations
+::: {.table-responsive tabindex="0"}
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+| variant | feature model | useful input | key parameter |
+|---|---|---|---|
+| gaussian | a separate gaussian per feature and class | continuous measurements | `var_smoothing` stabilises variances |
+| multinomial | feature counts within a class | nonnegative word counts or suitable frequency features | `alpha` adds count smoothing |
+| bernoulli | presence or absence | binary indicators | `alpha`, and any binarisation rule |
+| complement | statistics from the other classes | some imbalanced text-classification tasks | `alpha` |
+
+:::
+
+- for multinomial nb, additive smoothing estimates $P(j\mid c)=(N_{cj}+\alpha)/(\sum_l N_{cl}+\alpha p)$, where $N_{cj}$ is the total count for feature $j$ in class $c$
+- smoothing prevents an unseen feature count from assigning a class a zero likelihood
+- choose the likelihood for the data; multinomial nb cannot accept negative standardised features
+
+## a continuous-data baseline
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.metrics import balanced_accuracy_score, log_loss
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+
+x, y = make_classification(n_samples=240, n_features=8, random_state=42)
+x_train, x_test, y_train, y_test = train_test_split(
+    x, y, stratify=y, test_size=0.25, random_state=42
+)
+model = GaussianNB(var_smoothing=1e-9).fit(x_train, y_train)
+print(balanced_accuracy_score(y_test, model.predict(x_test)))
+print(log_loss(y_test, model.predict_proba(x_test)))
+```
+
+- scikit-learn estimates one mean and variance per feature and class; this synthetic example illustrates the api rather than validating a biological task
+
+## reading the results
+
+- inspect class-specific recall and precision, especially when the most common class dominates accuracy
+- check a reliability diagram and log loss or brier score when probabilities matter; correlated features can produce overconfident predictions
+- good classification does not imply well-calibrated probabilities; calibrate using separate training-fold or validation predictions when justified
+- inspect class-conditional histograms for gaussian nb and compare with a logistic-regression baseline
+- for text, fit the vocabulary and any weighting transformation only on training data through a pipeline
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: naive bayes](https://scikit-learn.org/stable/modules/naive_bayes.html)
+- [scikit-learn: probability calibration](https://scikit-learn.org/stable/modules/calibration.html)

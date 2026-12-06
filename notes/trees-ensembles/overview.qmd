@@ -2,24 +2,52 @@
 title: "trees overview"
 ---
 
-[not yet written]{.note-status}
+## one tree, many trees, or a sequence
 
-## intuition
+- a decision tree recursively divides feature space, assigning a prediction to each terminal region or leaf
+- an ensemble combines multiple models; bagging averages models trained with randomisation, while boosting adds models sequentially to improve a loss
+- random forests add feature subsampling to bagging, helping decorrelate the trees
 
-[notes to come.]{.note-placeholder}
+::: {.table-responsive tabindex="0"}
 
-## maths
+| method | how it learns | how it predicts | useful when | main concern |
+|---|---|---|---|---|
+| [decision tree](decision-trees.qmd) | choose splits recursively | use the reached leaf | a small, inspectable rule set helps | unstable, deep trees overfit |
+| [random forest](random-forests.qmd) | fit randomised trees independently | average values or class probabilities | a strong nonlinear tabular baseline is needed | larger models, less direct interpretability |
+| [gradient boosting](gradient-boosting.qmd) | add trees to improve the current objective | sum scaled tree contributions | careful tuning can improve prediction | depth, learning rate, and training duration interact |
 
-[equations and explanations to come.]{.note-placeholder}
+:::
 
-## example
+## the shared building blocks
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+- a split selects a feature and threshold; impurity measures how mixed or variable the outcomes are inside a node
+- common classification criteria include gini impurity, $1-\sum_c p_c^2$, and entropy, $-\sum_c p_c\log p_c$
+- regression trees commonly minimise within-leaf squared error
+- trees do not usually need feature scaling because ordering along a feature determines possible splits; meaningful encoding and input checks still matter
 
-## practical considerations
+## combining predictions
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+$$
+\hat f_{\rm bagging}(x)=\frac{1}{B}\sum_{b=1}^{B}T_b(x)
+$$
+
+$$
+f_{\rm boosting}(x)=f_0(x)+\eta\sum_{m=1}^{M}h_m(x)
+$$
+
+- $B$ is the number of averaged trees; $h_m$ is an incremental tree and $\eta$ is the learning rate
+- for classification, the aggregation may occur on class probabilities or raw scores before a link function, depending on the algorithm
+- a boosting tree fits a loss-specific correction, often based on negative gradients rather than ordinary residuals for every task
+
+## reading the results
+
+- compare models on the same held-out or cross-validation splits, including a simple linear baseline
+- a single tree’s rules are easier to inspect when its depth is limited; a large forest is not directly interpretable just because it contains trees
+- impurity importance can favour high-cardinality features; inspect permutation importance or shap with attention to correlated predictors
+- good validation performance should be stable across relevant folds and populations; a near-perfect training score alone is weak evidence
+- see the individual pages for fitting examples, parameters, and diagnostic plots
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: decision trees](https://scikit-learn.org/stable/modules/tree.html)
+- [scikit-learn: ensembles](https://scikit-learn.org/stable/modules/ensemble.html)

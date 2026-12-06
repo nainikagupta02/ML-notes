@@ -2,24 +2,73 @@
 title: "singular value decomposition"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- svd factors a matrix into orthogonal sample directions, their strengths, and orthogonal feature directions
+- it applies to rectangular matrices and supports low-rank approximation, compression, latent semantic analysis, and the computation of pca
+- it decomposes a matrix; it does not directly assign clusters or learn a target
 
-## maths
+## the matrices and their shapes
 
-[equations and explanations to come.]{.note-placeholder}
+$$
+x=u\Sigma v^\top
+$$
 
-## example
+$$
+x_k=u_k\Sigma_k v_k^\top
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+::: {.table-responsive tabindex="0"}
 
-## practical considerations
+| reduced-svd quantity | shape, with $r=\min(n,p)$ | meaning |
+|---|---|---|
+| $x$ | $n\times p$ | observations by features |
+| $u$ | $n\times r$ | orthonormal left singular directions |
+| $\Sigma$ | $r\times r$ | nonnegative singular values in descending order |
+| $v^\top$ | $r\times p$ | orthonormal right singular directions |
+| $z=u_k\Sigma_k=xv_k$ | $n\times k$ | coordinates on the retained feature directions |
+| $x_k$ | $n\times p$ | rank-at-most-$k$ reconstruction |
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+:::
+
+- the full svd instead uses $u$ of shape $n\times n$ and $v^\top$ of shape $p\times p$, with a rectangular $\Sigma$
+- squared singular values are eigenvalues of $x^\top x$; zero values are possible if the matrix is rank-deficient
+- truncation gives a best rank-$k$ approximation under the frobenius norm, with error $\lVert x-x_k\rVert_F^2=\sum_{j>k}s_j^2$
+- use a direct svd implementation rather than forming $x^\top x$ yourself, which can worsen numerical conditioning
+
+## a small reconstruction
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(80, 2)) @ rng.normal(size=(2, 10))
+x += 0.05 * rng.normal(size=x.shape)
+u, singular_values, vt = np.linalg.svd(x, full_matrices=False)
+k = 2
+z = u[:, :k] * singular_values[:k]
+x_reconstructed = z @ vt[:k]
+relative_error = np.linalg.norm(x - x_reconstructed) / np.linalg.norm(x)
+print(z.shape, relative_error)
+```
+
+- numpy returns singular values as a vector; broadcasting scales each column of $u_k$ without creating a diagonal matrix
+- this synthetic matrix has an approximately rank-two signal, so two directions should reconstruct it relatively well
+
+## connection to pca
+
+- pca applies svd to centred data $x_c=x-\bar x$; centring changes the problem by removing the mean
+- the pca axes are rows of $v^\top$, scores are $u\Sigma$, and covariance eigenvalues are $\lambda_j=s_j^2/(n-1)$ for $n>1$
+- scikit-learn’s `TruncatedSVD` does not centre inputs and supports sparse matrices, making it useful for text representations
+- singular-vector signs can flip without changing the reconstructed matrix; compare subspaces rather than interpreting a sign flip as a discovery
+
+## reading the results
+
+- a singular-value plot shows which directions carry most matrix energy; a flat spectrum suggests limited low-rank compressibility
+- reconstruction error falls with $k$, so choose compression against acceptable error and downstream performance
+- low reconstruction error can preserve batch effects or nuisance variation; it does not establish predictive or biological usefulness
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [numpy: singular value decomposition](https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html)
+- [scikit-learn: truncated svd](https://scikit-learn.org/stable/modules/decomposition.html#truncated-singular-value-decomposition-and-latent-semantic-analysis)

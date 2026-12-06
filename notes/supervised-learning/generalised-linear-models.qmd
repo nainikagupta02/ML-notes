@@ -2,24 +2,78 @@
 title: "generalised linear models"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- a glm extends the linear-model framework to outcomes such as binary labels, counts, and positive continuous measurements
+- it specifies the conditional distribution of $y\mid x$, a linear predictor, and a link between that predictor and the outcome mean
+- the outcome itself need not be normally distributed; the chosen distribution should match the outcome and its mean-variance relationship
 
-## maths
+## the three components
 
-[equations and explanations to come.]{.note-placeholder}
+$$
+\eta_i=\beta_0+x_i^\top\beta
+$$
 
-## example
+$$
+\mu_i=\mathbb{E}[y_i\mid x_i]
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+$$
+g(\mu_i)=\eta_i
+$$
 
-## practical considerations
+- $\eta_i$ is the linear predictor, $\mu_i$ is the conditional mean, and $g$ is the link function
+- prediction uses the inverse link, $\hat\mu_i=g^{-1}(\hat\eta_i)$; the link and inverse link have different directions
+- the usual glm distribution belongs to the exponential family; coefficients are commonly fitted by maximum likelihood, optionally with regularisation
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+::: {.table-responsive tabindex="0"}
+
+| model | conditional distribution | common link | suitable outcome |
+|---|---|---|---|
+| linear regression | gaussian | identity: $g(\mu)=\mu$ | continuous values with suitable residual behaviour |
+| logistic regression | bernoulli | logit: $g(p)=\log[p/(1-p)]$ | binary labels |
+| poisson regression | poisson | log: $g(\mu)=\log\mu$ | nonnegative counts |
+| gamma regression | gamma | log | strictly positive, right-skewed values |
+
+:::
+
+- with a log link, $e^{\beta_j}$ multiplies the expected outcome for a one-unit increase in feature $j$, holding other features fixed
+- poisson assumes conditional variance equals the mean; negative-binomial models can handle extra count variability
+- unequal observation times may require an exposure offset, such as $\log(\text{person-time})$ in a count model
+
+## a small poisson example
+
+```python
+import numpy as np
+from sklearn.linear_model import PoissonRegressor
+from sklearn.metrics import mean_poisson_deviance
+from sklearn.model_selection import train_test_split
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(300, 2))
+y = rng.poisson(np.exp(0.3 + 0.4*x[:, 0] - 0.2*x[:, 1]))
+x_train, x_test, y_train, y_test = train_test_split(
+    x, y, test_size=0.25, random_state=42
+)
+model = PoissonRegressor(alpha=0.1).fit(x_train, y_train)
+predicted = model.predict(x_test)
+baseline = np.full(y_test.shape, y_train.mean())
+print(mean_poisson_deviance(y_test, predicted))
+print(mean_poisson_deviance(y_test, baseline))
+```
+
+- numpy generates synthetic counts; scikit-learn fits the regularised glm and computes mean poisson deviance
+- deviance measures discrepancy from a perfectly fitting saturated model; lower held-out deviance is better when comparing models on the same data
+- `alpha` controls the l2 penalty; this demonstration fixes it, while model selection should tune it within training data
+
+## reading the results
+
+- inspect observed versus predicted values and residuals versus fitted means for systematic misses
+- compare against an intercept-only baseline and check the assumed variance relationship; there is no universal good deviance cutoff
+- glms remain linear on the link scale; nonlinear feature transformations or interactions must be specified deliberately
+- this basic example is not a survival model and does not handle censoring
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: generalised linear models](https://scikit-learn.org/stable/modules/linear_model.html#generalized-linear-models)
+- [scikit-learn: poisson regressor](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.PoissonRegressor.html)

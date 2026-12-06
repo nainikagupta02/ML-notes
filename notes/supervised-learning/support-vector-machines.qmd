@@ -2,24 +2,64 @@
 title: "support vector machines"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- an svm learns a decision boundary while favouring a large margin between classes
+- support vectors are training observations associated with the fitted margin constraints and boundary
+- a linear svm is useful for high-dimensional features; a kernel svm can represent nonlinear boundaries
 
-## maths
+## margin and hinge loss
 
-[equations and explanations to come.]{.note-placeholder}
+- for binary labels $y_i\in\{-1,+1\}$, the decision score is $f(x)=w^\top x+b$
+- the geometric distance to the boundary is $|f(x)|/\lVert w\rVert$; the distance between the canonical margin planes is $2/\lVert w\rVert$
 
-## example
+$$
+\min_{w,b}\ \frac{1}{2}\lVert w\rVert^2+
+C\sum_i\max(0,1-y_i f(x_i))
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+- hinge loss is zero when $y_i f(x_i)\geq1$; correctly classified observations inside the margin still incur loss
+- larger $C$ penalises margin violations more strongly; smaller $C$ allows more violations in exchange for stronger regularisation
+- the hard-margin version requires separable data and imposes $y_i f(x_i)\geq1$ without slack
 
-## practical considerations
+## kernels and parameters
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+- a kernel computes an inner product in an implicit feature space: $k(x,z)=\phi(x)^\top\phi(z)$
+- the rbf kernel is $k(x,z)=\exp(-\gamma\lVert x-z\rVert^2)$; large $\gamma$ makes each observation’s influence more local
+- tune `C`, `kernel`, and `gamma` together; `class_weight` changes the cost assigned to different classes
+- impute missing values when needed and scale features within each training fold
+
+## fit a leakage-safe classifier
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+x, y = make_classification(n_samples=180, n_features=8, random_state=42)
+pipe = make_pipeline(StandardScaler(), SVC(kernel="rbf"))
+search = GridSearchCV(
+    pipe, {"svc__C": [0.1, 1, 10], "svc__gamma": [0.01, 0.1]},
+    cv=StratifiedKFold(3, shuffle=True, random_state=42), scoring="roc_auc"
+)
+search.fit(x, y)
+print(search.best_params_, search.best_score_)
+```
+
+- scikit-learn’s pipeline fits the scaler inside each fold; the example’s best cv score is a tuning result, not an independent test estimate
+- `decision_function` scores can be used for roc auc; they are not probabilities, and probability-based metrics need suitable probability estimates
+
+## reading the results
+
+- a decision-boundary plot should be inspected for sensitivity to isolated observations; an extremely wiggly boundary can indicate excessive flexibility
+- a high training score with substantially lower validation performance suggests overfitting; poor scores on both can suggest underfitting or unsuitable features
+- inspect recall, precision, and precision-recall curves under imbalance; choose thresholds on validation data
+- kernel `SVC` can become expensive on large datasets; compare with a linear svm or another scalable baseline
+- having many support vectors is a diagnostic clue, not proof that a model is bad
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: support vector machines](https://scikit-learn.org/stable/modules/svm.html)
+- [scikit-learn: svc](https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html)

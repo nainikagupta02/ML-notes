@@ -5,7 +5,7 @@ toc: false
 
 finding groups and structure in unlabelled data.
 
-these topics are planned; each page is ready to be filled in.
+start with the unsupervised overview, then compare centroid-based and density-based clustering
 
 ::: {.topic-index}
 

@@ -5,7 +5,7 @@ toc: false
 
 representing high-dimensional data in fewer dimensions.
 
-these topics are planned; each page is ready to be filled in.
+compare linear decompositions with nonlinear embeddings, including their assumptions and plot interpretation
 
 ::: {.topic-index}
 

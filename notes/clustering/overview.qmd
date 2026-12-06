@@ -2,24 +2,49 @@
 title: "unsupervised learning overview"
 ---
 
-[not yet written]{.note-status}
+## what is learned without labels
 
-## intuition
+- unsupervised learning describes structure in $x$ without an outcome target for each observation
+- clustering assigns groups; dimensionality reduction creates coordinates; anomaly detection scores unusual observations
+- a latent representation is a learned encoding used for visualisation, compression, or another task
 
-[notes to come.]{.note-placeholder}
+::: {.table-responsive tabindex="0"}
 
-## maths
+| goal | methods | output | example |
+|---|---|---|---|
+| group observations | [k-means](k-means.qmd), [dbscan](dbscan.qmd), hierarchical clustering, gaussian mixtures | hard labels, a hierarchy, or membership probabilities | explore expression profiles |
+| reduce dimensions | [pca](../dimensionality-reduction/pca.qmd), [svd](../dimensionality-reduction/svd.qmd), [t-sne](../dimensionality-reduction/t-sne.qmd), [umap](../dimensionality-reduction/umap.qmd) | lower-dimensional coordinates | visualise high-dimensional measurements |
+| flag unusual observations | isolation forest, reconstruction-based detectors | anomaly scores or flags | investigate unusual samples or data errors |
+| learn representations | autoencoders, vaes, contrastive learning | latent features | encode images or sequences |
+| find co-occurrence | association rules | item relationships | explore combinations of recorded conditions |
+| explore document themes | latent dirichlet allocation | topic-word and document-topic distributions | explore an unlabelled report collection |
 
-[equations and explanations to come.]{.note-placeholder}
+:::
 
-## example
+## methods mentioned in my notes
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+- hierarchical agglomerative clustering repeatedly merges groups according to a linkage rule; a dendrogram shows merge structure, with the cut determining the final grouping
+- a gaussian mixture models $p(x)=\sum_{k=1}^{K}\pi_k\mathcal{N}(x\mid\mu_k,\Sigma_k)$, where nonnegative mixing weights sum to one; posterior responsibilities give soft membership
+- expectation-maximisation alternates estimating responsibilities and updating component parameters; compare held-out likelihood or information criteria when choosing a mixture
+- isolation forests use random partitions to isolate observations; short paths suggest unusual inputs relative to the fitted data, not a confirmed biological abnormality
+- an autoencoder learns an encoder $z=f(x)$ and decoder $\hat x=g(z)$ using reconstruction loss, such as $\lVert x-\hat x\rVert^2$; low reconstruction error alone does not guarantee meaningful features
+- a vae learns a distribution over latent variables, balancing reconstruction with a divergence penalty towards a prior; this differs from a deterministic autoencoder
+- contrastive learning brings related views together in representation space while distinguishing others; the choice of views defines which invariances are learned
+- association-rule support measures joint occurrence, confidence measures a conditional frequency, and lift compares it with the consequent’s overall frequency; association is not causation
+- topic-model lda means latent dirichlet allocation, which is different from linear discriminant analysis despite sharing the abbreviation
+- these are introductory definitions; the linked k-means, dbscan, and dimensionality-reduction pages provide the detailed walkthroughs in this section
 
-## practical considerations
+## assessing the result
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+- select preprocessing and distance measures for the data; units, missingness, and batch effects can dominate apparent structure
+- inspect cluster stability, sizes, and relevant metadata; a tidy 2d picture is not proof of natural classes
+- use internal scores such as silhouette for suitable geometry, external agreement when credible labels exist, and independent domain evidence
+- when a learned representation feeds a predictive model, fit it within training folds to prevent leakage
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: clustering](https://scikit-learn.org/stable/modules/clustering.html)
+- [scikit-learn: gaussian mixtures](https://scikit-learn.org/stable/modules/mixture.html)
+- [scikit-learn: anomaly detection](https://scikit-learn.org/stable/modules/outlier_detection.html)
+- [kingma & welling: auto-encoding variational bayes](https://arxiv.org/abs/1312.6114)
+- [scikit-learn: latent dirichlet allocation](https://scikit-learn.org/stable/modules/decomposition.html#latent-dirichlet-allocation-lda)

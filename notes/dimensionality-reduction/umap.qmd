@@ -2,24 +2,77 @@
 title: "umap"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- umap builds a weighted graph of local neighbour relationships, then learns coordinates that approximately preserve those connections
+- it can support visualisation or a learned representation for downstream modelling; two dimensions are useful for plotting, not necessarily optimal for prediction
+- a manifold is a lower-dimensional structure within a larger feature space; umap’s graph construction approximates local geometry under modelling assumptions
 
-## maths
+## from neighbours to an embedding
 
-[equations and explanations to come.]{.note-placeholder}
+- local distances are converted into directed connection strengths, then combined into an undirected fuzzy graph
 
-## example
+$$
+w_{j\mid i}=\exp\left[-\frac{\max(0,d(x_i,x_j)-\rho_i)}{\sigma_i}\right]
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+$$
+w_{ij}=w_{j\mid i}+w_{i\mid j}-w_{j\mid i}w_{i\mid j}
+$$
 
-## practical considerations
+- $\rho_i$ adjusts local connectivity and $\sigma_i$ sets a local distance scale; this expression describes graph edges among the selected neighbours
+- an embedding connection has the form $q_{ij}=(1+a\lVert z_i-z_j\rVert^{2b})^{-1}$, with shape parameters determined by settings including `min_dist` and `spread`
+- an idealised cross-entropy objective, up to terms independent of the embedding, is
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+$$
+-\sum_{i<j}\left[w_{ij}\log q_{ij}+(1-w_{ij})\log(1-q_{ij})\right]
+$$
+
+- strong graph edges attract, while weak or absent edges contribute repulsion; the practical optimiser uses stochastic sampling, including negative samples, rather than evaluating every pair exactly
+
+## parameters
+
+- `n_neighbors` controls the local graph’s neighbourhood scale; small values emphasise fine local structure and larger values incorporate broader context
+- `min_dist` influences how tightly points pack; it is not a strict minimum distance enforced between every embedded pair
+- `metric` defines input similarity; `n_components` sets output dimension
+- `random_state` improves repeatability for a fixed environment and data ordering, sometimes at a speed cost
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.manifold import trustworthiness
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+import umap
+
+x_train, x_test = train_test_split(
+    load_digits().data[:400], test_size=0.25, random_state=42
+)
+scaler = StandardScaler().fit(x_train)
+x_train = scaler.transform(x_train)
+x_test = scaler.transform(x_test)
+reducer = umap.UMAP(n_neighbors=15, min_dist=0.1, n_components=2,
+                    random_state=42, n_jobs=1)
+z_train = reducer.fit_transform(x_train)
+z_test = reducer.transform(x_test)
+print(z_train.shape, z_test.shape)
+print(trustworthiness(x_train, z_train, n_neighbors=10))
+```
+
+- install the package named `umap-learn`; its python import is `umap`
+- unlike scikit-learn t-sne, a fitted umap object supports transforming new observations into its existing coordinate system
+- for predictive evaluation, fit the scaler, umap, and estimator within each training fold
+
+## supervised umap and interpretation
+
+- passing labels to `fit(x_train, y_train)` creates a supervised representation; label-separated clusters are then influenced by those labels
+- never use held-out labels to learn the embedding, and do not present label-guided separation as independent validation
+- inspect neighbour preservation, stability, metadata, and downstream performance; trustworthiness is a local measure with no universal good cutoff
+- inter-cluster distances, relative densities, and apparent trajectories can be distorted; umap is not guaranteed to preserve global geometry or outperform t-sne
+- new observations far from the reference distribution need investigation even when `transform` returns coordinates
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [umap: how it works](https://umap-learn.readthedocs.io/en/latest/how_umap_works.html)
+- [umap: parameters](https://umap-learn.readthedocs.io/en/latest/parameters.html)
+- [umap: supervised dimension reduction](https://umap-learn.readthedocs.io/en/latest/supervised.html)
+- [umap: transforming new data](https://umap-learn.readthedocs.io/en/latest/transform.html)

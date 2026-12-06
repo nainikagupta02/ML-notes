@@ -2,24 +2,52 @@
 title: "machine learning overview"
 ---
 
-[not yet written]{.note-status}
+## what a model learns
 
-## intuition
+- a model uses patterns in data to make predictions or construct a useful representation
+- a sample is one observation; a feature is an input variable; a target is the quantity we want to predict
+- $x\in\mathbb{R}^{n\times p}$ contains $n$ samples and $p$ features; supervised learning also has targets $y$
+- parameters are learned during fitting, such as regression coefficients; hyperparameters control the learning procedure, such as tree depth or regularisation strength
 
-[notes to come.]{.note-placeholder}
+## the main settings
 
-## maths
+::: {.table-responsive tabindex="0"}
 
-[equations and explanations to come.]{.note-placeholder}
+| setting | what is available | what it produces | example |
+|---|---|---|---|
+| supervised learning | inputs and known targets | a predictor for new inputs | predict a diagnosis or a numeric outcome |
+| unsupervised learning | inputs without target labels | groups, representations, or unusual observations | explore expression patterns |
+| semi-supervised learning | a few labelled and many unlabelled observations | a predictor using both sources | classify samples with limited annotation |
+| self-supervised learning | targets constructed from the inputs themselves | learned representations | predict masked tokens or match related views |
+| reinforcement learning | actions, observations, and rewards | a policy for sequential decisions | learn a strategy in a simulator |
 
-## example
+:::
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+- clustering returns group assignments; dimensionality reduction returns new coordinates; neither automatically identifies meaningful biological classes
+- the semi-supervised, self-supervised, and reinforcement learning rows introduce settings that do not yet have full tutorials here
 
-## practical considerations
+## fitting versus generalising
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+$$
+\hat\theta=\operatorname*{arg\,min}_{\theta}
+\left[\frac{1}{n}\sum_{i=1}^{n}\ell(y_i,f_\theta(x_i))+\lambda\Omega(\theta)\right]
+$$
+
+- $f_\theta$ is the predictor, $\ell$ measures prediction error, and $\Omega$ penalises complexity with strength $\lambda$
+- this is a common supervised objective, not a universal formula for every learning algorithm
+- low training loss means a model fits the observed data; generalisation means useful performance on independent observations
+- underfitting misses useful patterns; overfitting captures patterns that fail to transfer, including noise or leakage
+
+## a practical route through these notes
+
+- define the target, unit of observation, prediction time, and intended use before choosing an algorithm
+- study [train/test splits](../training-evaluation/train-test.qmd), [preprocessing](../training-evaluation/preprocessing.qmd), and [evaluation metrics](../training-evaluation/evaluation-metrics.qmd)
+- compare a [simple baseline](../training-evaluation/baseline-models.qmd) with a small number of suitable candidates on the same splits
+- fit transformations and tune hyperparameters inside training folds, then assess the chosen pipeline on untouched test data
+- inspect errors, uncertainty, calibration, and relevant subgroups; a single attractive score or plot is not enough
+- for pipelines, packaging, and monitoring beyond model development, see the separate [mlops notes](https://nainikagupta02.github.io/notes/mlops/)
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: choosing an estimator](https://scikit-learn.org/stable/machine_learning_map.html)
+- [scikit-learn: common pitfalls](https://scikit-learn.org/stable/common_pitfalls.html)

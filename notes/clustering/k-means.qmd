@@ -2,26 +2,65 @@
 title: "k-means"
 ---
 
-[not yet written]{.note-status}
+## intuition and objective
 
-## intuition
+- k-means assigns each observation to its closest centroid, then moves each centroid to the mean of its assigned observations
+- it seeks a compact partition under squared euclidean distance; it will partition data even if no meaningful clusters exist
 
-[notes to come.]{.note-placeholder}
+$$
+J=\sum_{k=1}^{K}\sum_{i:z_i=k}\lVert x_i-\mu_k\rVert_2^2
+$$
 
-## maths
+- $K$ is the chosen number of clusters, $z_i$ is observation $i$’s assignment, and $\mu_k$ is centroid $k$
+- assignment uses $z_i=\operatorname*{arg\,min}_k\lVert x_i-\mu_k\rVert^2$, followed by $\mu_k=|c_k|^{-1}\sum_{i\in c_k}x_i$
+- exact assignment and mean-update steps do not increase the objective, but the result can be a local minimum
 
-[equations and explanations to come.]{.note-placeholder}
+## parameters and procedure
 
-## example
+- choose features and scaling deliberately, then select candidate values of `n_clusters`
+- `init="k-means++"` spreads initial centres; `n_init` repeats fitting from different initialisations and retains the lowest-inertia result
+- set `n_init` explicitly because library defaults can change; `max_iter` and `tol` control stopping
+- set a seed for repeatable runs and inspect stability across other seeds or resampled data
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+```python
+from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
 
-## practical considerations
+x, _ = make_blobs(n_samples=240, centers=3, cluster_std=0.7, random_state=42)
+x_scaled = StandardScaler().fit_transform(x)
+results = []
+for k in range(2, 7):
+    model = KMeans(n_clusters=k, n_init=10, random_state=42)
+    labels = model.fit_predict(x_scaled)
+    results.append({"k": k, "inertia": model.inertia_,
+                    "silhouette": silhouette_score(x_scaled, labels)})
+print(results)
+```
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+- this scikit-learn example explores one synthetic dataset; its true generating labels are deliberately unused
+- standardisation changes the distance geometry and is not automatically appropriate for every feature type
+
+## metrics and graphs
+
+- inertia is the objective $J$; it generally falls as $K$ grows, so the lowest value alone cannot select $K$
+- an elbow plot shows inertia versus $K$; look for diminishing returns, while recognising that an elbow may be ambiguous or absent
+- silhouette for observation $i$ is $s_i=(b_i-a_i)/\max(a_i,b_i)$, with within-cluster mean distance $a_i$ and nearest-other-cluster mean distance $b_i$
+- silhouette ranges from $-1$ to $1$; larger values suggest better separation under that distance, while negative values suggest questionable assignments
+- silhouette needs between two and $n-1$ distinct labels and tends to favour compact, convex groups
+- inspect cluster sizes, stability, and domain meaning; no universal silhouette cutoff certifies biological validity
+
+## limitations
+
+- unequal densities, elongated or curved groups, outliers, and irrelevant features can make the centroid model unsuitable
+- centroids are not necessarily real observations; integer cluster ids have no inherent ordering
+- `predict` assigns new observations to existing centroids without refitting; keep their preprocessing fixed
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: k-means](https://scikit-learn.org/stable/modules/clustering.html#k-means)
+- [scikit-learn: kmeans parameters](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html)
+- [scikit-learn: silhouette score](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.silhouette_score.html)
 
-related: [k-means vs knn](../comparisons/k-means-vs-knn.qmd).
+related: [k-means vs knn](../comparisons/k-means-vs-knn.qmd)

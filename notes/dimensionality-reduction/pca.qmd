@@ -2,24 +2,75 @@
 title: "principal component analysis"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- pca finds orthogonal directions of maximal variance and projects centred observations onto the leading directions
+- it is unsupervised: it uses features, not target labels, so high explained variance does not imply high predictive value
+- use it to reduce redundancy, explore broad variation, or construct lower-dimensional features
 
-## maths
+## covariance, axes, and scores
 
-[equations and explanations to come.]{.note-placeholder}
+$$
+x_c=x-\bar x
+$$
 
-## example
+$$
+s=\frac{x_c^\top x_c}{n-1}
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+$$
+sv_j=\lambda_jv_j
+$$
 
-## practical considerations
+$$
+z=x_c v_k
+$$
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+- columns are centred using their training means; $s$ is the sample covariance matrix and $v_j$ is an eigenvector
+- order eigenvalues $\lambda_j$ from largest to smallest; $v_k$ contains the first $k$ axes and $z$ contains their scores
+- component $j$ explains a fraction $\lambda_j/\sum_l\lambda_l$ of total variance
+- equivalently, [svd](svd.qmd) of $x_c$ gives the axes, with $\lambda_j=s_j^2/(n-1)$
+
+## parameters and fitting
+
+- `n_components` chooses the retained dimension; with a suitable solver, a fraction such as `0.95` requests a cumulative variance threshold
+- pca centres features but does not automatically standardise their scales; standardisation changes which variation counts most
+- `whiten=True` rescales retained component scores to unit variance, discarding their relative variance scale
+- `svd_solver` selects the numerical algorithm; explicitly choose a compatible solver when using variance-fraction selection
+
+```python
+import numpy as np
+from sklearn.decomposition import PCA
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(200, 3)) @ rng.normal(size=(3, 12))
+x += 0.1 * rng.normal(size=x.shape)
+x_train, x_test = train_test_split(x, test_size=0.25, random_state=42)
+pipe = make_pipeline(StandardScaler(), PCA(n_components=0.95, svd_solver="full"))
+z_train = pipe.fit_transform(x_train)
+z_test = pipe.transform(x_test)
+print(z_train.shape, z_test.shape)
+print(pipe.named_steps["pca"].explained_variance_ratio_.sum())
+```
+
+- numpy constructs a synthetic low-rank signal; scikit-learn learns the scaler and axes only from training observations
+- for predictive model selection, place pca and the estimator inside the same cross-validation pipeline
+
+## reading the graphs
+
+- a scree plot shows variance per component; a cumulative plot shows how much total variance the first $k$ components retain
+- an elbow can guide compression, but the best predictive dimension needs validation and may retain low-variance signal
+- a pc1-versus-pc2 scatter shows only the displayed variance; overlapping groups in 2d do not prove there is no higher-dimensional separation
+- colour a plot by batch, site, or quality variables to investigate technical variation; a separated group may reflect processing rather than biology
+- inspect axis coefficients to see which features contribute; a component sign flip changes orientation, not the underlying solution
+- assess reconstruction error and downstream performance alongside explained variance, with uncertainty appropriate to the data
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: pca](https://scikit-learn.org/stable/modules/decomposition.html#pca)
+- [scikit-learn: pca parameters](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html)
+
+related: [covariance matrix](../foundations/covariance-matrix.qmd), [eigenvalues & eigenvectors](../foundations/eigenvalues-eigenvectors.qmd)

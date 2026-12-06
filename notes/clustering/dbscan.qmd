@@ -2,24 +2,65 @@
 title: "dbscan"
 ---
 
-[not yet written]{.note-status}
+## intuition and definitions
 
-## intuition
+- dbscan groups observations connected through dense neighbourhoods and can leave sparse observations unassigned as noise
+- it can recover curved groups without specifying a cluster count, but requires a meaningful distance scale
 
-[notes to come.]{.note-placeholder}
+$$
+\mathcal{n}_{\varepsilon}(x)=\{z:d(x,z)\leq\varepsilon\}
+$$
 
-## maths
+- `eps` is the neighbourhood radius; in scikit-learn a core point has at least `min_samples` observations in that neighbourhood, including itself
+- a border point is within a core point’s neighbourhood but is not itself core
+- a noise point is neither core nor reachable as a border point; scikit-learn assigns it label `-1`
+- clusters grow through chains of core points; border points do not extend the chain
 
-[equations and explanations to come.]{.note-placeholder}
+## choosing parameters
 
-## example
+- `eps` too small can produce mostly noise or fragments; too large can connect different groups
+- `min_samples` changes the density requirement; tune it together with the radius and data representation
+- `metric` determines similarity, such as euclidean distance for suitable numeric features or haversine distance for correctly represented geographic coordinates
+- inspect a sorted nearest-neighbour-distance plot for a possible knee; this is a starting heuristic, not a guaranteed optimum
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+## a synthetic example
 
-## practical considerations
+```python
+import numpy as np
+from sklearn.cluster import DBSCAN
+from sklearn.datasets import make_moons
+from sklearn.metrics import silhouette_score
+from sklearn.neighbors import NearestNeighbors
+from sklearn.preprocessing import StandardScaler
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+x, _ = make_moons(n_samples=240, noise=0.06, random_state=42)
+x_scaled = StandardScaler().fit_transform(x)
+min_samples = 5
+distances, _ = NearestNeighbors(n_neighbors=min_samples).fit(x_scaled).kneighbors(x_scaled)
+k_distances = np.sort(distances[:, -1])
+labels = DBSCAN(eps=0.3, min_samples=min_samples).fit_predict(x_scaled)
+keep = labels != -1
+n_clusters = len(np.unique(labels[keep]))
+print("clusters:", n_clusters, "noise fraction:", (~keep).mean())
+if 2 <= n_clusters < keep.sum():
+    print("assigned-only silhouette:", silhouette_score(x_scaled[keep], labels[keep]))
+```
+
+- scikit-learn finds neighbours and clusters; numpy sorts the distances and tracks assigned observations
+- the distance calculation explicitly queries the training data itself, so the zero self-distance is included consistently with `min_samples`
+- plot `k_distances` against sorted observation rank to inspect candidate radii
+
+## reading the result
+
+- inspect cluster shape, sizes, noise fraction, and changes across nearby parameter settings
+- report how many observations remain when computing assigned-only silhouette; discarding difficult points can make this score look better
+- silhouette may undervalue curved clusters; inspect stability and external evidence rather than optimising one score
+- all noise or one giant cluster can signal unsuitable parameters, but can also reflect the data’s structure
+- noise is an algorithmic designation, not proof of error, disease, or an interesting rare cell type
+- varying densities and high dimensions are difficult; consider optics or hdbscan where appropriate
+- scikit-learn dbscan has no standard `predict` for new observations; refitting can change existing assignments, including ambiguous border points
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: dbscan](https://scikit-learn.org/stable/modules/clustering.html#dbscan)
+- [scikit-learn: dbscan parameters](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html)

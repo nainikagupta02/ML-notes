@@ -2,24 +2,73 @@
 title: "t-sne"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- t-sne creates a low-dimensional visualisation that tries to preserve local neighbourhood relationships
+- it compares pairwise similarities in the original space with similarities in the embedding
+- a heavy-tailed student-t similarity in the embedding helps address crowding when high-dimensional neighbourhoods are displayed in two dimensions
 
-## maths
+## the objective
 
-[equations and explanations to come.]{.note-placeholder}
+$$
+p_{j\mid i}=\frac{\exp(-\lVert x_i-x_j\rVert^2/(2\sigma_i^2))}
+{\sum_{l\ne i}\exp(-\lVert x_i-x_l\rVert^2/(2\sigma_i^2))}
+$$
 
-## example
+$$
+p_{ij}=\frac{p_{j\mid i}+p_{i\mid j}}{2n}
+$$
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+- $p_{j\mid i}$ expresses how likely observation $i$ is to choose $j$ as a neighbour; local bandwidth $\sigma_i$ is adjusted to the chosen perplexity
+- perplexity is $2^{h_i}$ when entropy $h_i=-\sum_{j\ne i}p_{j\mid i}\log_2p_{j\mid i}$, giving an effective neighbourhood size
 
-## practical considerations
+$$
+q_{ij}=\frac{(1+\lVert z_i-z_j\rVert^2)^{-1}}
+{\sum_{a\ne b}(1+\lVert z_a-z_b\rVert^2)^{-1}}
+$$
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+$$
+\mathrm{kl}(p\Vert q)=\sum_{i\ne j}p_{ij}\log\frac{p_{ij}}{q_{ij}}
+$$
+
+- $z_i$ is the embedded point; diagonal similarities are excluded
+- optimisation reduces this kl divergence through an iterative, nonconvex procedure, so initialisation and settings can affect the result
+
+## parameters and example
+
+- `perplexity` must be smaller than sample count; compare plausible neighbourhood sizes instead of treating one default as definitive
+- `learning_rate`, `early_exaggeration`, and `max_iter` affect optimisation; `init` and `random_state` affect reproducibility
+- consider pca before t-sne for noisy, high-dimensional data, preserving enough dimensions for the intended exploration
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.decomposition import PCA
+from sklearn.manifold import TSNE, trustworthiness
+from sklearn.preprocessing import StandardScaler
+
+x = StandardScaler().fit_transform(load_digits().data[:400])
+x_reduced = PCA(n_components=30, random_state=42).fit_transform(x)
+embedding = TSNE(
+    n_components=2, perplexity=30, init="pca", learning_rate="auto",
+    max_iter=1000, random_state=42
+).fit_transform(x_reduced)
+print(embedding.shape)
+print(trustworthiness(x, embedding, n_neighbors=10))
+```
+
+- this scikit-learn example embeds a small bundled dataset without using digit labels
+- trustworthiness ranges from zero to one and penalises neighbours introduced by the embedding that were not close in the original space; higher is better at the specified neighbourhood size
+
+## reading the plot
+
+- inspect local neighbour consistency across seeds and parameter settings; orientation, absolute position, cluster area, and inter-cluster gaps do not have direct quantitative meaning
+- do not interpret an apparent island as a confirmed cell type or disease subtype without independent evidence
+- low kl divergence indicates fit to that run’s similarity objective; it is not a comparable quality score across arbitrary perplexities or datasets
+- compare with pca and inspect batch or quality covariates; attractive separation can arise from technical structure
+- scikit-learn’s `TSNE` has no standard `transform` for new observations; use it for exploration rather than silently treating it as a reusable feature transformer
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [van der maaten & hinton: visualizing data using t-sne](https://www.jmlr.org/papers/v9/vandermaaten08a.html)
+- [scikit-learn: tsne parameters](https://scikit-learn.org/stable/modules/generated/sklearn.manifold.TSNE.html)
+- [scikit-learn: trustworthiness](https://scikit-learn.org/stable/modules/generated/sklearn.manifold.trustworthiness.html)

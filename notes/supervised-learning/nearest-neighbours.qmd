@@ -2,26 +2,74 @@
 title: "k-nearest neighbours"
 ---
 
-[not yet written]{.note-status}
-
 ## intuition
 
-[notes to come.]{.note-placeholder}
+- knn predicts from the labels or values of nearby training observations
+- fitting mainly stores data and may build a search index; prediction finds neighbours and aggregates their outcomes
+- it is useful as a simple supervised baseline when the chosen distance reflects meaningful similarity
 
-## maths
+## distance and prediction
 
-[equations and explanations to come.]{.note-placeholder}
+$$
+d_p(x,z)=\left(\sum_j|x_j-z_j|^p\right)^{1/p}
+$$
 
-## example
+- $p=2$ gives euclidean distance and $p=1$ gives manhattan distance
+- if $\mathcal{n}_k(x)$ contains the $k$ nearest training observations, classification uses a vote and regression uses an average
 
-[a worked example, figure, or code snippet to come.]{.note-placeholder}
+$$
+\hat y_{\rm class}=\operatorname*{arg\,max}_c
+\sum_{i\in\mathcal{n}_k(x)}w_i\mathbf{1}(y_i=c)
+$$
 
-## practical considerations
+$$
+\hat y_{\rm reg}=\frac{\sum_{i\in\mathcal{n}_k(x)}w_i y_i}
+{\sum_{i\in\mathcal{n}_k(x)}w_i}
+$$
 
-[assumptions, evaluation, and common pitfalls to come.]{.note-placeholder}
+- uniform weighting sets $w_i=1$; distance weighting gives closer observations more influence
+- inverse-distance implementations need special handling for zero distances; scikit-learn supplies this for `weights="distance"`
+- neighbour vote fractions can be returned as class-probability estimates, but calibration is not guaranteed
+
+## parameters and workflow
+
+- `n_neighbors` controls neighbourhood size; small $k$ is more flexible, while large $k$ smooths predictions
+- `weights`, `metric`, and minkowski `p` define how similarity affects the prediction
+- impute and encode inputs appropriately, then scale numeric features inside training folds
+- irrelevant features and high-dimensional distances can overwhelm useful neighbours; consider feature selection or pca within the same pipeline
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+x, y = make_classification(n_samples=180, n_features=8, random_state=42)
+search = GridSearchCV(
+    make_pipeline(StandardScaler(), KNeighborsClassifier()),
+    {"kneighborsclassifier__n_neighbors": [3, 9, 21],
+     "kneighborsclassifier__weights": ["uniform", "distance"]},
+    cv=StratifiedKFold(3, shuffle=True, random_state=42),
+    scoring="balanced_accuracy"
+)
+search.fit(x, y)
+print(search.best_params_, search.best_score_)
+```
+
+- this synthetic example uses scikit-learn to compare neighbourhoods; retain separate test data for a final performance estimate
+
+## reading the results
+
+- plot training and validation error against $k$; very low training error at tiny $k$ can accompany poor generalisation
+- choose a stable region with useful validation performance, rather than assuming a particular $k$ is always best
+- classification needs confusion-matrix and class-specific metrics; regression needs metrics such as mae or rmse
+- measure prediction latency and storage requirements because the training set remains part of the predictor
+- in repeated patient or donor data, use grouped splits so nearby records from the same person do not leak across folds
 
 ## references
 
-[sources to come.]{.note-placeholder}
+- [scikit-learn: nearest neighbours](https://scikit-learn.org/stable/modules/neighbors.html)
+- [scikit-learn: k-neighbours classifier](https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.KNeighborsClassifier.html)
 
-related: [k-means vs knn](../comparisons/k-means-vs-knn.qmd).
+related: [k-means vs knn](../comparisons/k-means-vs-knn.qmd)

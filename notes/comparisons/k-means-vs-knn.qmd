@@ -2,26 +2,56 @@
 title: "k-means vs knn"
 ---
 
-[not yet written]{.note-status}
+## similar names, different questions
 
-## the main difference
+- [k-means](../clustering/k-means.qmd) asks which centroid best represents an unlabelled observation
+- [knn](../supervised-learning/nearest-neighbours.qmd) asks what labelled nearby observations suggest about a new target
+- both depend on geometry, but their outputs, fitting procedures, and meaning of $k$ are different
 
-[comparison to come.]{.note-placeholder}
+::: {.table-responsive tabindex="0"}
 
-## side by side
+| property | k-means | knn |
+|---|---|---|
+| learning setting | unsupervised clustering | supervised classification or regression |
+| meaning of $k$ | number of clusters | number of neighbours used for each prediction |
+| needs target labels | no | yes |
+| fitting | alternate assignments and centroid updates | store labelled data and possibly build a search index |
+| new observation | assign to closest fitted centroid | retrieve neighbours and combine their labels or values |
+| output | cluster id | predicted class, probability estimate, or numeric value |
+| main objective | minimise within-cluster squared distance | make useful predictions under a chosen distance and aggregation |
+| typical evaluation | inertia, silhouette, stability, domain evidence | held-out classification or regression metrics |
 
-[goals, inputs, outputs, and assumptions to come.]{.note-placeholder}
+:::
 
-## worked example
+## the two calculations
 
-[example to come.]{.note-placeholder}
+$$
+z_{\rm kmeans}(x)=\operatorname*{arg\,min}_j\lVert x-\mu_j\rVert^2
+$$
 
-## when to use each
+$$
+\hat y_{\rm knn}(x)=\frac{1}{k}\sum_{i\in\mathcal{n}_k(x)}y_i
+$$
 
-[practical guidance to come.]{.note-placeholder}
+- the first assigns a cluster; the second is uniform-weighted knn regression, with classification replacing the mean by a vote
+- a k-means centroid can lie where no real sample exists; knn neighbours are stored observations
+- increasing k-means $k$ makes a finer partition and reduces the best possible inertia; increasing knn $k$ generally smooths predictions
+
+## choosing between them
+
+- use k-means to explore compact groups when no target labels are available and squared euclidean distance makes sense
+- use knn to predict a known target when local similarity is informative
+- neither method automatically handles irrelevant dimensions, inappropriate feature scales, or meaningful causal interpretation
+- clustering patient records does not itself create validated diagnostic categories; predicting a label needs a separate supervised evaluation
+- if cluster distances become features for prediction, fit the clustering step within each training fold
+
+## what the plots tell you
+
+- k-means: inspect inertia versus cluster count, silhouette distributions, and stable cluster composition
+- knn: inspect training/validation error versus neighbourhood size and task-specific held-out performance
+- a visually tidy cluster plot cannot substitute for a predictor’s validation score
 
 ## references
 
-[sources to come.]{.note-placeholder}
-
-related: [k-means](../clustering/k-means.qmd) and [k-nearest neighbours](../supervised-learning/nearest-neighbours.qmd).
+- [scikit-learn: k-means](https://scikit-learn.org/stable/modules/clustering.html#k-means)
+- [scikit-learn: nearest neighbours](https://scikit-learn.org/stable/modules/neighbors.html)
