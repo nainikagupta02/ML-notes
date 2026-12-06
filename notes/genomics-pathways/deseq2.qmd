@@ -1,0 +1,96 @@
+---
+title: "differential expression with deseq2"
+---
+
+## what is being tested
+
+- differential expression asks whether a gene’s expression differs between conditions after accounting for the specified experimental design
+- deseq2 is a bioconductor package for count-based differential-expression analysis using negative-binomial generalised linear models
+- use biological replicates and an identifiable design; technical replicates do not create independent biological samples
+- a significant gene-level association is not automatically causal, a useful predictor, or evidence that a whole pathway is activated
+
+## the count model
+
+$$
+k_{gj}\sim\mathrm{nb}(\mu_{gj},\alpha_g)
+$$
+
+$$
+\mu_{gj}=s_j q_{gj}
+$$
+
+$$
+\log_2 q_{gj}=x_j^\top\beta_g
+$$
+
+$$
+\mathrm{var}(k_{gj})=\mu_{gj}+\alpha_g\mu_{gj}^2
+$$
+
+- $k_{gj}$ is the count for gene $g$ in sample $j$; $s_j$ is a sample-specific normalisation factor and $q_{gj}$ is the modelled relative expression
+- $x_j$ is the design row, $\beta_g$ contains gene-specific coefficients, and $\alpha_g$ is dispersion beyond poisson variability
+- dispersion estimates borrow information across genes, helping stabilise inference when replicates are limited
+- the usual median-of-ratios normalisation estimates relative sample scaling; it does not automatically identify a global biological change in total rna without suitable reference information
+
+## inputs and procedure
+
+- ordinary count-matrix input has genes in rows and samples in columns, with unnormalised nonnegative integer counts
+- use documented import workflows such as tximport for abundance-estimator outputs; do not substitute tpm, fpkm, or log-transformed values into the ordinary count-matrix interface
+- align metadata row names exactly to count column names and check gene identifiers, duplicates, low counts, and sample quality
+- specify a design such as `~ batch + condition`, or `~ donor + condition` for an appropriate paired experiment
+- if batch and condition are perfectly confounded, including both in a formula cannot recover their separate effects
+- fit size factors, dispersions, and coefficients; define the contrast direction explicitly before interpreting signs
+
+## a synthetic r workflow
+
+- this example requires the `DESeq2` package from a bioconductor release compatible with the installed r version
+
+```r
+library(DESeq2)
+set.seed(42)
+base_means <- rgamma(1000, shape = 2, rate = 0.05)
+mu <- matrix(rep(base_means, 8), nrow = 1000)
+mu[1:80, 5:8] <- 2 * mu[1:80, 5:8]
+counts <- matrix(rnbinom(length(mu), mu = as.vector(mu), size = 10), nrow = 1000)
+rownames(counts) <- paste0("gene_", seq_len(nrow(counts)))
+colnames(counts) <- paste0("sample_", seq_len(ncol(counts)))
+metadata <- data.frame(
+  row.names = colnames(counts),
+  batch = factor(rep(c("one", "two"), 4)),
+  condition = factor(rep(c("control", "treated"), each = 4),
+                     levels = c("control", "treated"))
+)
+stopifnot(identical(colnames(counts), rownames(metadata)))
+dds <- DESeqDataSetFromMatrix(countData = counts, colData = metadata,
+                              design = ~ batch + condition)
+dds <- dds[rowSums(counts(dds)) >= 10, ]
+dds <- DESeq(dds)
+res <- results(dds, contrast = c("condition", "treated", "control"), alpha = 0.05)
+head(as.data.frame(res)[order(res$padj), ])
+```
+
+- the first 80 synthetic genes have a treatment shift; the example illustrates the workflow rather than validating a real experiment
+- the total-count prefilter and fdr level are example choices, not universal recommendations
+- a positive log2 fold change here means higher estimated expression in treated than control samples
+
+## effect sizes and uncertainty
+
+- a wald statistic compares an estimated coefficient with its standard error; its signed value can be used for a ranked [gsea](gsea.qmd) analysis
+- `padj` adjusts for multiple testing across the tested genes; an fdr target concerns the expected false-discovery proportion of a selected set, not the probability that one specific gene is false
+- low-count filtering, outliers, or all-zero rows can produce missing test results; do not replace missing adjusted p-values with zero
+- fold-change shrinkage stabilises noisy effect estimates for ranking and visualisation; check `resultsNames(dds)` and the chosen `lfcShrink` method’s coefficient requirements
+- small adjusted p-values and large effects answer different questions; inspect both alongside uncertainty and expression level
+
+## plots and validation
+
+- inspect a mean-expression-versus-log-fold-change ma plot, a dispersion plot, and transformed-count pca or sample-distance plots for outliers and batch structure
+- use variance-stabilised or other suitable transformed counts for exploration, while fitting the count model to its appropriate unnormalised inputs
+- volcano plots show effect size against statistical evidence; many significant points alone do not establish a well-designed analysis
+- if differential expression selects features for prediction, perform selection within each training fold rather than on the full dataset
+
+## references
+
+- [love et al.: the deseq2 method](https://pmc.ncbi.nlm.nih.gov/articles/PMC4302049/)
+- [bioconductor: deseq2 workflow, designs, and shrinkage](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html)
+
+next: [gene set enrichment analysis](gsea.qmd)

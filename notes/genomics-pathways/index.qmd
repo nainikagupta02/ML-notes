@@ -1,0 +1,13 @@
+---
+title: "genomics & pathways"
+toc: false
+---
+
+from gene-level count models to ranked pathway-level interpretation
+
+::: {.topic-index}
+
+- [differential expression with deseq2](deseq2.qmd)
+- [gene set enrichment analysis](gsea.qmd)
+
+:::

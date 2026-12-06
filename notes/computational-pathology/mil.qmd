@@ -1,0 +1,94 @@
+---
+title: "multiple instance learning"
+---
+
+## why slides become bags of tiles
+
+- a whole-slide image is often too large to process as one ordinary image, so tissue is divided into smaller tiles
+- multiple instance learning uses a label for a bag of instances, such as a slide-level outcome with no label for every tile
+- weak supervision refers to the coarse label granularity; it does not guarantee that every tile shares the slide’s outcome
+- a tile encoder produces an embedding $h_i=f(x_i)$; a bag aggregator combines embeddings and a prediction head produces a slide score
+- when an outcome is patient-level, multiple slides from that patient need a defined aggregation rule and must remain together in validation splits
+
+## pooling and attention
+
+- mean pooling treats all tiles equally, max pooling retains the strongest feature values, and attention pooling learns relative weights
+- attention weights are normalised across the bag, so a tile’s weight depends on the other included tiles
+
+$$
+a_i=\frac{\exp(s_i)}{\sum_j\exp(s_j)}
+$$
+
+$$
+z=\sum_i a_i h_i
+$$
+
+$$
+\hat y=g(z)
+$$
+
+- $s_i$ is a learned attention score, $a_i$ is nonnegative with weights summing to one, and $z$ is the pooled representation
+- permutation invariance means reordering instances leaves the bag prediction unchanged; this does not imply spatial relationships are being modelled
+- a basic bag model ignores tile coordinates unless spatial information is explicitly provided
+
+## additive outputs and survival heads
+
+- a useful interpretable form computes a signed tile score $r_i$ before aggregation
+
+$$
+\eta=b+\sum_i a_i r_i
+$$
+
+- this decomposes the model’s raw output for the current bag; a downstream sigmoid or nonlinear survival transformation need not preserve that additivity
+- attention alone gives relative weight, while $a_i r_i$ also reflects the signed tile score
+- a cox head uses a scalar log-risk score trained with a [partial likelihood](../survival-analysis/cox.qmd); classification instead uses a suitable classification loss
+- this example is a minimal attention-weighted additive score, not a complete slide-training workflow
+
+```python
+import torch
+from torch import nn
+
+torch.manual_seed(42)
+class AdditiveBagModel(nn.Module):
+    def __init__(self, input_dim, hidden_dim=8):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(input_dim, hidden_dim), nn.ReLU())
+        self.attention = nn.Sequential(nn.Linear(hidden_dim, 1))
+        self.tile_score = nn.Sequential(nn.Linear(hidden_dim, 8), nn.ReLU(),
+                                        nn.Linear(8, 1))
+
+    def forward(self, tiles):
+        if tiles.ndim != 2 or len(tiles) == 0:
+            raise ValueError("expected a nonempty tile-by-feature matrix")
+        h = self.encoder(tiles)
+        weights = torch.softmax(self.attention(h).squeeze(-1), dim=0)
+        scores = self.tile_score(h).squeeze(-1)
+        parts = weights * scores
+        return parts.sum(), weights, parts
+
+model = AdditiveBagModel(input_dim=16).eval()
+tiles = torch.randn(20, 16)
+with torch.no_grad():
+    risk, weights, parts = model(tiles)
+    reordered_risk = model(tiles[torch.randperm(len(tiles))])[0]
+assert torch.allclose(risk, parts.sum())
+assert torch.allclose(risk, reordered_risk, atol=1e-6)
+```
+
+- pytorch defines the layers and tensor operations; the synthetic features are untrained and have no biological meaning
+- padding variable-sized bags requires masks so padded tiles receive no attention; the toy example uses one unpadded bag
+
+## what to validate and inspect
+
+- split by patient before training or outcome-guided feature selection; slide- or tile-level splitting can leak the same patient into evaluation
+- record tissue selection, magnification, encoder version, bag sampling, and how many tiles were retained
+- attention maps should be checked for tissue relevance and artefacts; a bright region is not automatically causal or diagnostic evidence
+- assess task-specific held-out performance, stability across tile samples, and [attribution faithfulness](attribution.qmd)
+- distinguish this model’s bag attention from a transformer encoder’s internal token self-attention
+
+## references
+
+- [ilse et al.: attention-based deep multiple instance learning](https://arxiv.org/abs/1802.04712)
+- [javed et al.: additive mil](https://papers.neurips.cc/paper_files/paper/2022/hash/82764461a05e933cc2fd9d312e107d12-Abstract-Conference.html)
+
+next: [virchow2 & pathology embeddings](virchow2.qmd)

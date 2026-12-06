@@ -1,0 +1,13 @@
+---
+title: "survival analysis"
+toc: false
+---
+
+modelling when an event happens while accounting for incomplete follow-up
+
+::: {.topic-index}
+
+- [cox proportional hazards](cox.qmd)
+- [c-index & survival evaluation](c-index.qmd)
+
+:::

@@ -1,0 +1,78 @@
+---
+title: "c-index & survival evaluation"
+---
+
+## what concordance measures
+
+- the c-index measures whether predicted ordering agrees with observed event-time ordering among comparable pairs
+- here a larger risk score $r_i$ means an earlier predicted event
+- in the simplified case of unequal observed times, a pair is comparable when the participant with the shorter observed time experienced the event
+- if the earlier observation was censored, the actual event ordering is unknown and that pair is excluded
+
+$$
+\hat c=\frac{\sum_{(i,j)\in\mathcal{p}}
+[\mathbf{1}(r_i>r_j)+\tfrac12\mathbf{1}(r_i=r_j)]}
+{|\mathcal{p}|}
+$$
+
+- $\mathcal{p}$ contains ordered comparable pairs with $t_i<t_j$ and $\delta_i=1$; this expression omits tied observed times
+- a concordant pair receives one point, a tied prediction receives half, and a reversed prediction receives zero
+- implementations differ in treatment of tied event and censoring times, so record the estimator and tie convention
+
+## a transparent toy calculation
+
+```python
+import numpy as np
+from lifelines.utils import concordance_index
+
+def simple_c_index(time, event, risk):
+    points, pairs = 0.0, 0
+    for i in range(len(time)):
+        for j in range(len(time)):
+            if time[i] < time[j] and event[i]:
+                pairs += 1
+                points += float(risk[i] > risk[j])
+                points += 0.5 * float(risk[i] == risk[j])
+    if not pairs:
+        raise ValueError("no comparable pairs")
+    return points / pairs
+
+time = np.array([2.0, 4.0, 6.0, 8.0])
+event = np.array([True, False, True, True])
+risk = np.array([0.9, 0.8, 0.3, 0.1])
+print(simple_c_index(time, event, risk))
+print(concordance_index(time, -risk, event))
+```
+
+- the toy function deliberately handles only unequal observed times; use a maintained survival library for real data
+- lifelines expects larger scores to imply longer survival, whereas scikit-survival’s concordance functions expect larger risk to imply shorter survival
+- mixing these conventions can turn a good ranking into an apparently poor result
+
+## what counts as a good result
+
+- values near one indicate strong concordance and values near 0.5 indicate chance-level ordering under the usual setting; below 0.5 can suggest reversed scores or poor ordering
+- there is no universal acceptable threshold; compare relevant baselines on the same cohort, estimator, horizon, and validation design
+- uncertainty should reflect the independent sampling unit, commonly the patient; report event counts and censoring alongside the estimate
+- a c-index of 0.70 is a ranking summary, not 70% classification accuracy or a 70% chance of recurrence
+- c-index is unchanged by strictly increasing transformations of risk scores, so it cannot tell whether absolute probabilities are calibrated
+
+## censoring and complementary metrics
+
+- harrell’s c-index can be optimistic under heavy censoring; an ipcw estimator weights comparable observations using an estimated censoring distribution
+- ipcw needs adequate follow-up support and appropriate censoring assumptions; estimate its censoring distribution from the reference/training data used by the chosen procedure
+- choose a time horizon supported by both training and evaluation follow-up rather than extrapolating past reliable support
+- time-dependent auc evaluates discrimination at a chosen horizon
+- censoring-adjusted brier scores assess squared probability error at a horizon, and the integrated brier score summarises it over a defined interval
+- binary [brier score](../training-evaluation/evaluation-metrics.qmd#brier-score) cannot simply be applied after labelling every censored participant event-free
+
+## graphs to inspect
+
+- inspect calibration at prespecified times, with appropriate censoring adjustment and uncertainty
+- risk-group kaplan-meier curves can illustrate separation but depend on grouping thresholds and do not replace continuous-score evaluation
+- inspect performance across sites, periods, and relevant subgroups; a similar aggregate score can hide unequal errors
+
+## references
+
+- [scikit-survival: survival evaluation](https://scikit-survival.readthedocs.io/en/stable/user_guide/evaluating-survival-models.html)
+- [scikit-survival: harrell concordance and ties](https://scikit-survival.readthedocs.io/en/stable/api/generated/sksurv.metrics.concordance_index_censored.html)
+- [lifelines: concordance score convention](https://lifelines.readthedocs.io/en/latest/lifelines.utils.html#lifelines.utils.concordance_index)

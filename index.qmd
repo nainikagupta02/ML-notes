@@ -45,5 +45,23 @@ finding groups and structure in unlabelled data.
 representing high-dimensional data in fewer dimensions.
 :::
 
+::: {.topic-card}
+## [survival analysis](notes/survival-analysis/index.qmd)
+
+cox models, censoring, and evaluating time-to-event predictions
+:::
+
+::: {.topic-card}
+## [computational pathology](notes/computational-pathology/index.qmd)
+
+tile embeddings, multiple instance learning, and attribution
+:::
+
+::: {.topic-card}
+## [genomics & pathways](notes/genomics-pathways/index.qmd)
+
+differential expression and ranked gene set enrichment
+:::
+
 :::
 

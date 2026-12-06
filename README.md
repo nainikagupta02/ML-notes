@@ -12,6 +12,9 @@ personal machine learning study notes by [nainika gupta](https://nainikagupta02.
 - trees & ensembles
 - clustering
 - dimensionality reduction
+- survival analysis
+- computational pathology
+- genomics & pathways
 - comparisons
 
 the topic pages are concise notes adapted from my original study pages, with supplementary explanations and official references. the model and dimensionality-reduction pages include equations, parameter guidance, worked code examples, and ways to interpret results.
@@ -40,3 +43,8 @@ install quarto 1.9.38 or newer, then run `quarto preview` from this folder. use 
 use a separate python environment and install `numpy`, `pandas`, and `scikit-learn`. the umap example additionally needs `umap-learn`, and the data-loading example needs `torch`.
 
 the newly filled model, clustering, decomposition, and preprocessing examples were checked with python 3.12, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.2, umap-learn 0.6.0, and pytorch 2.15.0. they use synthetic data or scikit-learn's bundled digits data; the lazy-loading class expects your own fixed-shape `.npy` files.
+
+
+## survival, pathology, and genomics examples
+
+the survival examples additionally use `lifelines`. pathology snippets use synthetic tensors and do not download virchow2 weights or require access to real slides. deseq2 and fgsea examples require the corresponding bioconductor packages; their r syntax and base-r input preparation were checked here, but the package-dependent analyses were not executed in this environment.

@@ -1,0 +1,70 @@
+---
+title: "virchow2 & pathology embeddings"
+---
+
+## what the encoder contributes
+
+- virchow2 is a self-supervised vision transformer trained on histopathology images; it maps a tile to a reusable numerical representation
+- an embedding is a feature vector learned from image appearance; it is not itself a recurrence probability, diagnosis, or cell-type annotation
+- self-supervised pretraining learns from images without using the downstream task’s labels; a separate head still needs task-specific training and evaluation
+- freezing keeps encoder weights fixed while fitting a smaller head; fine-tuning updates some or all encoder weights for the task
+- freezing can reduce compute and overfitting risk, but does not guarantee that the representation transfers to a new site or task
+
+## tiles, tokens, and dimensions
+
+- a tissue tile is an image crop from a slide; a transformer patch token represents a smaller patch inside that crop
+- the released virchow2 model card describes a vit-h/14 encoder, 224-by-224 image inputs, and 1280-dimensional tokens
+- at that input size, the illustrated output contains one class token, four register tokens, and 256 image patch tokens
+- register tokens are auxiliary internal tokens and are excluded from the model card’s recommended mean-patch pooling
+
+$$
+h_{\rm tile}=\left[h_{\rm cls};\ \frac{1}{256}\sum_{j=1}^{256}h_{{\rm patch},j}\right]
+\in\mathbb{R}^{2560}
+$$
+
+- concatenating the 1280-dimensional class token and mean patch vector gives a 2560-dimensional tile embedding for this recipe
+- this is tile-level aggregation inside the encoder output; a [mil aggregator](mil.qmd) subsequently combines tile embeddings across the slide
+
+## verify the pooling step without downloading weights
+
+```python
+import torch
+
+def pool_virchow2_tokens(tokens):
+    if tokens.ndim != 3 or tokens.shape[-1] != 1280 or tokens.shape[1] <= 5:
+        raise ValueError("expected batch-by-token-by-1280 output")
+    class_token = tokens[:, 0]
+    image_tokens = tokens[:, 5:]
+    return torch.cat([class_token, image_tokens.mean(dim=1)], dim=-1)
+
+# shape-only example matching the model card, not real image features
+tokens = torch.randn(2, 261, 1280)
+embeddings = pool_virchow2_tokens(tokens)
+assert embeddings.shape == (2, 2560)
+```
+
+- this checks tensor indexing and dimensions, not model accuracy or actual encoder inference
+- real inference uses the released checkpoint and its specified timm architecture and preprocessing; follow the official model card for access and loading
+- timm is a pytorch image-model library; use the checkpoint’s input transform rather than assuming arbitrary resizing and normalisation are equivalent
+- run frozen inference in evaluation mode without gradient tracking, then cache features with tile coordinates, slide ids, magnification, preprocessing, and checkpoint revision
+
+## where transfer can fail
+
+- changing microns per pixel changes the biological field of view even when the pixel dimensions stay fixed
+- stain, scanner, tissue preparation, blur, and background artefacts can change the embedding distribution
+- pretrained features can encode technical variation alongside useful morphology; inspect site and batch structure and validate externally
+- fit any task-specific dimensionality reduction or outcome-guided selection within training folds, even when the encoder is frozen
+- freezing a shared encoder does not fix leakage from repeated patient slides or test-guided model selection
+
+## reading the results
+
+- compare a simple mean-pooled head with the chosen mil head using the same patient splits and endpoint
+- inspect failed predictions and high-contribution tissue regions; a separated embedding plot is exploratory evidence
+- distinguish encoder quality, aggregation quality, and survival-model calibration rather than attributing all performance to the pretrained backbone
+
+## references
+
+- [paige: virchow2 model card and pooling recipe](https://huggingface.co/paige-ai/Virchow2)
+- [zimmermann et al.: virchow2 pretraining](https://arxiv.org/abs/2408.00738)
+
+next: [attribution & faithfulness](attribution.qmd)

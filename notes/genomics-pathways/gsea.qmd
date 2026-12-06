@@ -1,0 +1,93 @@
+---
+title: "gene set enrichment analysis"
+---
+
+## from individual genes to coordinated change
+
+- gsea asks whether members of a predefined gene set concentrate near the top or bottom of a ranked gene list
+- a gene set is a collection sharing an annotation or other definition, such as a pathway; not every gene set is a mechanistic pathway
+- preranked gsea takes a signed gene-level score, such as a differential-expression wald statistic, and a gene-set collection
+- use the eligible ranked gene universe, not only significant differentially expressed genes; that would discard the rank information the method uses
+- over-representation analysis instead tests overlap between a selected gene list and a set against a background universe
+
+## the running enrichment score
+
+- sort $N$ genes by decreasing signed statistic $r_j$ and let $S$ contain $N_H$ matching genes
+- increase a running sum when a gene belongs to $S$ and decrease it otherwise
+
+$$
+\mathrm{rs}(k)=
+\sum_{j\leq k,\ g_j\in S}\frac{|r_j|^p}{\sum_{g_l\in S}|r_l|^p}
+-\sum_{j\leq k,\ g_j\notin S}\frac{1}{N-N_H}
+$$
+
+- $p$ controls weighting, often one; $p=0$ gives equal hit weights
+- enrichment score, es, is the signed largest-magnitude deviation from zero; positive enrichment is towards the top and negative enrichment towards the bottom
+- a leading-edge subset contains set members contributing most to the peak, or corresponding negative trough, of the enrichment pattern
+
+## inspect the calculation in python
+
+```python
+import numpy as np
+
+def enrichment_curve(scores, hits):
+    scores = np.asarray(scores, dtype=float)
+    hits = np.asarray(hits, dtype=bool)
+    if scores.ndim != 1 or hits.shape != scores.shape or not np.isfinite(scores).all():
+        raise ValueError("expected aligned finite ranked scores and hit indicators")
+    n_hits = int(hits.sum())
+    if not 0 < n_hits < len(scores):
+        raise ValueError("gene set must overlap some but not all ranked genes")
+    hit_weights = np.abs(scores) * hits
+    if hit_weights.sum() == 0:
+        raise ValueError("weighted hits have zero total score")
+    increments = hit_weights / hit_weights.sum() - (~hits) / (len(scores) - n_hits)
+    running = np.cumsum(increments)
+    es = running[np.argmax(np.abs(running))]
+    return running, float(es)
+
+scores = [3, 2, 1, -1, -2, -3]  # already sorted
+running, es = enrichment_curve(scores, [True, True, False, False, True, False])
+print(running, es)
+```
+
+- numpy computes a toy weighted running sum; this is not a p-value calculation or a replacement for a validated enrichment implementation
+
+## significance and a package workflow
+
+- the null distribution depends on the procedure, including phenotype permutation or a preranked gene-set method; these test different null hypotheses
+- normalised enrichment score, nes, rescales es using the relevant null distribution to account for set-specific behaviour
+- adjusted p-values address testing many sets; overlapping sets remain biologically redundant and should not be counted as independent discoveries
+- `fgsea` is an r/bioconductor implementation for fast preranked enrichment; this example uses its bundled ranks and gene sets
+
+```r
+library(fgsea)
+data(examplePathways)
+data(exampleRanks)
+ranks <- exampleRanks[is.finite(exampleRanks)]
+stopifnot(!is.null(names(ranks)), !anyDuplicated(names(ranks)))
+ranks <- sort(ranks, decreasing = TRUE)
+set.seed(42)
+fit <- fgseaMultilevel(pathways = examplePathways, stats = ranks,
+                      minSize = 15, maxSize = 500, eps = 0)
+result <- as.data.frame(fit)
+head(result[order(result$padj), c("pathway", "NES", "padj", "size")])
+```
+
+- match species and identifier type between ranks and sets; resolve duplicate identifiers using a documented rule before analysis
+- record the gene-set collection version, rank definition, ties, tested universe, size filters, seed, and permutation or sampling method
+
+## reading enrichment plots and comparing models
+
+- an enrichment plot shows the running curve, set-member tick marks, and ranked statistics; a positive peak near the top supports top-of-list concentration
+- positive nes means enrichment in the positive rank direction, not automatic biochemical pathway activation
+- inspect leading-edge genes, effect directions, adjusted evidence, and overlapping sets rather than reporting only a pathway name
+- for perturbation prediction, use the same gene universe, contrast, ranking method, and gene sets for predicted and observed profiles
+- measure agreement of signed enrichment or recovery of observed pathways with predefined rules; this complements gene-level accuracy rather than replacing it
+- failed enrichment can reflect low power, mismatched identifiers, or an unsuitable gene-set collection, not necessarily absence of biology
+
+## references
+
+- [subramanian et al.: the gsea method](https://www.pnas.org/doi/10.1073/pnas.0506580102)
+- [gsea-msigdb: analysis and interpretation guide](https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/)
+- [bioconductor: fgsea tutorial](https://bioconductor.org/packages/release/bioc/vignettes/fgsea/inst/doc/fgsea-tutorial.html)

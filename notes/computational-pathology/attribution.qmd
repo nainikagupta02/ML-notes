@@ -1,0 +1,90 @@
+---
+title: "attribution & faithfulness"
+---
+
+## what is being explained
+
+- attribution assigns parts of a selected model output to inputs, relative to a method’s assumptions or reference
+- specify the output scale, such as a raw log-risk score, logit, or probability; explanations of different outputs are not interchangeable
+- attention shows relative allocation within a bag, while signed contribution can distinguish evidence that raises or lowers the chosen score
+- faithfulness asks whether an explanation reflects model behaviour; biological plausibility asks whether the highlighted regions make domain sense
+- neither property establishes that an input feature causes the patient outcome
+
+## exact shares and a reference score
+
+- for a scalar attention-weighted model with no separate bias, let $\eta=\sum_i a_i r_i$ and $\sum_i a_i=1$
+- the raw share $a_i r_i$ sums exactly to the current bag score
+- cox ranking is invariant to a shared shift in log-risk, so a zero raw score has no universal clinical meaning
+- choose a fixed training-derived reference $c$ when interpreting signed centred shares
+
+$$
+\phi_i=a_i(r_i-c)
+$$
+
+$$
+\sum_i\phi_i=\eta-c
+$$
+
+- if the model includes a separate bias $b$, account for it explicitly; shares $a_i(r_i+b-c)$ sum to $\eta-c$
+- these identities describe the current forward pass; they do not make the shares identical to deletion effects or causal effects
+
+## removing a tile changes the other weights
+
+- with independently computed tile scores and softmax attention, removing tile $i$ renormalises attention over the remaining tiles
+
+$$
+\eta_{-i}=\frac{\eta-a_i r_i}{1-a_i}
+$$
+
+$$
+\Delta_i=\eta-\eta_{-i}
+$$
+
+- this bias-free formula requires $a_i<1$ and more than one tile; extreme concentration needs numerically careful handling
+- if tile representations interact through cross-tile attention or other context, removal can also change their scores and requires a new forward pass
+
+```python
+import torch
+
+attention = torch.softmax(torch.tensor([0.2, 1.0, -0.3]), dim=0)
+tile_scores = torch.tensor([-0.5, 2.0, 0.7])
+reference = 0.5  # toy value; freeze a reference from training data in practice
+risk = (attention * tile_scores).sum()
+centred = attention * (tile_scores - reference)
+without = (risk - attention * tile_scores) / (1 - attention)
+removal_effect = risk - without
+assert torch.allclose(centred.sum(), risk - reference)
+print("centred shares:", centred)
+print("removal effects:", removal_effect)
+```
+
+- centred shares sum to a score difference; removal effects generally do not
+- replacing all tile scores and the reference by equally shifted values leaves the centred shares unchanged
+
+## integrated gradients
+
+- integrated gradients accumulates sensitivity along a path from baseline $x'$ to input $x$
+
+$$
+\mathrm{ig}_j(x)=(x_j-x'_j)\int_0^1
+\frac{\partial f(x'+\alpha(x-x'))}{\partial x_j}\,d\alpha
+$$
+
+- completeness means attributions sum to $f(x)-f(x')$ under the method’s conditions; numerical integration has approximation error
+- the baseline defines the comparison; a zero feature vector is not automatically normal tissue or a meaningful biological absence
+- captum implements integrated gradients for pytorch models and reports a convergence delta for the completeness approximation
+- feature-level gradients through a cached embedding explain that representation and downstream head; they do not automatically explain pixel-level morphology
+
+## inspecting a heatmap and testing faithfulness
+
+- retain coordinates and show tissue, artefacts, and a labelled signed colour scale; consistent reference and scale matter across slides
+- compare deletion curves for top-ranked tiles against random or low-ranked deletion at matched removal fractions
+- investigate whether removing positively attributed regions lowers the selected score; negative evidence needs the corresponding directional interpretation
+- deletion changes the input distribution and bag size; a strong deletion result alone is not proof of causal or clinical validity
+- check stability across seeds and tile sampling, independent tissue review, and the connection between the plotted score and the evaluated model
+
+## references
+
+- [javed et al.: additive mil](https://papers.neurips.cc/paper_files/paper/2022/hash/82764461a05e933cc2fd9d312e107d12-Abstract-Conference.html)
+- [sundararajan et al.: integrated gradients](https://proceedings.mlr.press/v70/sundararajan17a.html)
+- [captum: integrated gradients implementation](https://captum.ai/docs/extension/integrated_gradients)

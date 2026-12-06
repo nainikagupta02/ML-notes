@@ -1,0 +1,14 @@
+---
+title: "computational pathology"
+toc: false
+---
+
+from tissue tiles to slide-level predictions and interpretable model outputs
+
+::: {.topic-index}
+
+- [multiple instance learning](mil.qmd)
+- [virchow2 & pathology embeddings](virchow2.qmd)
+- [attribution & faithfulness](attribution.qmd)
+
+:::
