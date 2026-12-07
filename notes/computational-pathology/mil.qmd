@@ -91,4 +91,4 @@ assert torch.allclose(risk, reordered_risk, atol=1e-6)
 - [ilse et al.: attention-based deep multiple instance learning](https://arxiv.org/abs/1802.04712)
 - [javed et al.: additive mil](https://papers.neurips.cc/paper_files/paper/2022/hash/82764461a05e933cc2fd9d312e107d12-Abstract-Conference.html)
 
-next: [virchow2 & pathology embeddings](virchow2.qmd)
+next: [attribution & faithfulness](attribution.qmd); review [survival analysis](../survival-analysis/index.qmd) first when interpreting recurrence-risk outputs

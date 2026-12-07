@@ -76,3 +76,5 @@ print(concordance_index(time, -risk, event))
 - [scikit-survival: survival evaluation](https://scikit-survival.readthedocs.io/en/stable/user_guide/evaluating-survival-models.html)
 - [scikit-survival: harrell concordance and ties](https://scikit-survival.readthedocs.io/en/stable/api/generated/sksurv.metrics.concordance_index_censored.html)
 - [lifelines: concordance score convention](https://lifelines.readthedocs.io/en/latest/lifelines.utils.html#lifelines.utils.concordance_index)
+
+next for the pathology reading route: [virchow2 & pathology embeddings](../computational-pathology/virchow2.qmd)

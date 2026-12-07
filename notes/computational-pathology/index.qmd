@@ -5,10 +5,14 @@ toc: false
 
 from tissue tiles to slide-level predictions and interpretable model outputs
 
+start with the [deep learning foundations](../deep-learning/index.qmd), which introduce images, tensors, networks, transfer learning, and attention in a suggested reading order
+
+for recurrence prediction, read [cox models](../survival-analysis/cox.qmd) and the [c-index](../survival-analysis/c-index.qmd) before the attribution page
+
 ::: {.topic-index}
 
-- [multiple instance learning](mil.qmd)
 - [virchow2 & pathology embeddings](virchow2.qmd)
+- [multiple instance learning](mil.qmd)
 - [attribution & faithfulness](attribution.qmd)
 
 :::

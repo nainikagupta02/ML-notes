@@ -1,0 +1,22 @@
+---
+title: "deep learning foundations"
+toc: false
+---
+
+follow this order before the computational pathology notes
+
+::: {.topic-index}
+
+- [digital pathology & image fundamentals](image-fundamentals.qmd): understand slides, stains, resolution, and tiles
+- [image tensors & batching](image-tensors.qmd): follow shapes, channels, dtypes, and masks
+- [neural networks & image features](neural-networks.qmd): connect layers, activations, logits, and basic convolutions
+- [training & backpropagation](training-backpropagation.qmd): understand gradients, losses, optimisation, and evaluation mode
+- [embeddings & transfer learning](embeddings-transfer-learning.qmd): distinguish pretraining, frozen features, and fine-tuning
+- [attention & transformers](attention-transformers.qmd): understand weighted aggregation, tokens, positions, and padding
+
+:::
+
+for the recurrence-prediction reading route, continue with [cox models and the c-index](../survival-analysis/index.qmd), then [virchow2](../computational-pathology/virchow2.qmd), [multiple instance learning](../computational-pathology/mil.qmd), and [attribution](../computational-pathology/attribution.qmd)
+
+- helpful earlier notes: [linear regression](../supervised-learning/linear-regression.qmd), [logistic regression](../supervised-learning/logistic-regression.qmd), [gradient descent](../training-evaluation/gradient-descent.qmd), and [loss functions](../training-evaluation/loss-functions.qmd)
+- examples use small synthetic inputs and do not require patient images, a gpu, or downloaded model weights

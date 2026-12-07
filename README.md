@@ -12,6 +12,7 @@ personal machine learning study notes by [nainika gupta](https://nainikagupta02.
 - trees & ensembles
 - clustering
 - dimensionality reduction
+- deep learning foundations
 - survival analysis
 - computational pathology
 - genomics & pathways
@@ -48,3 +49,8 @@ the newly filled model, clustering, decomposition, and preprocessing examples we
 ## survival, pathology, and genomics examples
 
 the survival examples additionally use `lifelines`. pathology snippets use synthetic tensors and do not download virchow2 weights or require access to real slides. deseq2 and fgsea examples require the corresponding bioconductor packages; their r syntax and base-r input preparation were checked here, but the package-dependent analyses were not executed in this environment.
+
+
+## prerequisites for computational pathology
+
+the deep learning foundations section gives a reading route through image fundamentals, tensors, neural networks, backpropagation, embeddings, transfer learning, and attention before virchow2 and mil. the cnn and normalisation explanations are introductions; u-net and a broader deep learning curriculum are not covered in full. all new examples use synthetic inputs and require only python and pytorch, without slide files, a gpu, or pretrained checkpoint downloads.

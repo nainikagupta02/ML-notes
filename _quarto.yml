@@ -122,6 +122,21 @@ website:
             text: "t-sne"
           - href: notes/dimensionality-reduction/umap.qmd
             text: "umap"
+      - section: "deep learning foundations"
+        href: notes/deep-learning/index.qmd
+        contents:
+          - href: notes/deep-learning/image-fundamentals.qmd
+            text: "digital pathology & images"
+          - href: notes/deep-learning/image-tensors.qmd
+            text: "image tensors & batching"
+          - href: notes/deep-learning/neural-networks.qmd
+            text: "neural networks & image features"
+          - href: notes/deep-learning/training-backpropagation.qmd
+            text: "training & backpropagation"
+          - href: notes/deep-learning/embeddings-transfer-learning.qmd
+            text: "embeddings & transfer learning"
+          - href: notes/deep-learning/attention-transformers.qmd
+            text: "attention & transformers"
       - section: "survival analysis"
         href: notes/survival-analysis/index.qmd
         contents:
@@ -132,10 +147,10 @@ website:
       - section: "computational pathology"
         href: notes/computational-pathology/index.qmd
         contents:
-          - href: notes/computational-pathology/mil.qmd
-            text: "multiple instance learning"
           - href: notes/computational-pathology/virchow2.qmd
             text: "virchow2 & pathology embeddings"
+          - href: notes/computational-pathology/mil.qmd
+            text: "multiple instance learning"
           - href: notes/computational-pathology/attribution.qmd
             text: "attribution & faithfulness"
       - section: "genomics & pathways"

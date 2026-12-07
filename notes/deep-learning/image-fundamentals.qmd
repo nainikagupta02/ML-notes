@@ -1,0 +1,76 @@
+---
+title: "digital pathology & image fundamentals"
+---
+
+## what the image represents
+
+- histopathology examines tissue structure under a microscope; a scanner digitises the glass slide as a whole-slide image, or wsi
+- in h&e staining, hematoxylin highlights structures including nuclear chromatin in blue-purple, while eosin highlights structures including cytoplasm and connective tissue in pink-red
+- an rgb scan stores red, green, and blue intensities; these are not separate hematoxylin and eosin measurements
+- colour deconvolution estimates stain-related components using a model of colour formation; it is different from simply taking an rgb channel
+- morphology means observable structure, such as nuclear shape or tissue organisation; image appearance alone does not establish a molecular mechanism
+
+## slides, tiles, and labels
+
+::: {.table-responsive tabindex="0"}
+
+| unit or task | meaning | what to keep track of |
+|---|---|---|
+| patient | the person associated with the outcome | patient id and prediction time |
+| slide | a scanned tissue section | patient, specimen, stain, scanner, and resolution |
+| tile | a crop taken from the slide | slide coordinates, level, size, and tissue content |
+| classification | assign an image or bag a category | which unit has the label |
+| segmentation | assign labels to pixels or instances | masks and their coordinate system |
+| slide-level prediction | combine tissue evidence into an outcome score | aggregation rule and validation unit |
+
+:::
+
+- one patient may contribute several slides and thousands of tiles; these do not become thousands of independent labelled patients
+- a slide-level outcome does not label every tile as positive or negative, which motivates [multiple instance learning](../computational-pathology/mil.qmd)
+
+## resolution and physical context
+
+- a wsi usually stores a pyramid of resolutions, allowing a reader to retrieve a region without loading the full slide
+- microns per pixel, or mpp, expresses physical sampling resolution; a lower value means each pixel spans less tissue
+- field of view is the tissue width represented by a tile
+
+$$
+\text{tile width in microns}=\text{tile width in pixels}\times\text{mpp}
+$$
+
+- a 224-pixel tile at 0.5 mpp spans 112 microns; the same pixel width at 1.0 mpp spans 224 microns and contains different physical context
+- resizing changes the pixel representation but cannot recover missing detail; record calibrated resolution rather than relying only on a magnification label
+- openslide is a library for reading supported wsi formats; its region location uses level-zero coordinates, while the requested size uses pixels at the selected level
+
+## a simple tile grid
+
+```python
+def full_tile_origins(width, height, tile_size=224, stride=None):
+    stride = tile_size if stride is None else stride
+    if min(width, height, tile_size, stride) <= 0:
+        raise ValueError("dimensions, tile size, and stride must be positive")
+    for y in range(0, height - tile_size + 1, stride):
+        for x in range(0, width - tile_size + 1, stride):
+            yield x, y
+
+origins = list(full_tile_origins(448, 448))
+assert origins == [(0, 0), (224, 0), (0, 224), (224, 224)]
+print("physical tile width:", 224 * 0.5, "microns")
+```
+
+- this standard-python example defines full crops at one resolution and drops partial edge tiles; padding or retaining edges needs an explicit policy
+- a real tiling workflow also selects tissue, rejects unsuitable regions, and preserves the slide-coordinate mapping
+
+## inspect quality before learning
+
+- check background, blur, folds, pen marks, staining variation, and scan artefacts at several locations and scales
+- tissue detection selects regions to analyse; it is not automatically tumour segmentation
+- inspect whether exclusions remove rare but relevant tissue, and record the quality rules used
+- split patients before downstream training and outcome-guided selection; keep overlapping tiles and related slides together
+
+## references
+
+- [nci: h&e staining](https://www.cancer.gov/publications/dictionaries/cancer-terms/def/h-and-e-staining)
+- [openslide: whole-slide images, levels, and region coordinates](https://openslide.org/api/python/)
+
+next: [image tensors & batching](image-tensors.qmd)

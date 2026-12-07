@@ -1,0 +1,83 @@
+---
+title: "embeddings & transfer learning"
+---
+
+## a learned representation
+
+- an encoder maps an input to an embedding, $h=f_\theta(x)\in\mathbb{R}^d$, whose features can support another task
+- a prediction head maps the embedding to a task output, such as a class logit or survival-risk score
+- embedding coordinates are learned features, not automatically named biological properties or calibrated probabilities
+- neighbouring embeddings are similar under the learned representation and chosen distance; this does not guarantee shared biological identity
+
+## pretraining and transfer
+
+::: {.table-responsive tabindex="0"}
+
+| term | meaning | what changes for the target task |
+|---|---|---|
+| supervised pretraining | learn from an earlier labelled task | replace or adapt the task head |
+| self-supervised pretraining | learn targets constructed from the data, such as masked content or related views | fit a head using downstream labels |
+| frozen feature extraction | keep pretrained encoder parameters fixed | train a head or aggregator on its outputs |
+| fine-tuning | update some or all pretrained parameters | adapt representation and head together |
+| linear probe | fit a linear head on frozen features | test how accessible the task signal is to a simple predictor |
+
+:::
+
+- contrastive learning is one self-supervised approach that pulls related views together and distinguishes them from comparison views
+- which image transformations preserve identity is a domain choice; an inappropriate augmentation can remove useful tissue information
+- transfer learning can reduce the data and compute needed for a downstream task, but needs task- and site-specific validation
+
+## freeze the encoder and train the head
+
+```python
+import torch
+from torch import nn
+
+torch.manual_seed(42)
+# random toy weights illustrate gradient control, not pretrained image features
+encoder = nn.Sequential(nn.Linear(6, 4), nn.ReLU(), nn.Dropout(0.3))
+head = nn.Linear(4, 2)
+encoder.requires_grad_(False)
+encoder.eval()
+head.train()
+optimizer = torch.optim.Adam(head.parameters(), lr=0.01)
+x = torch.randn(8, 6)
+y = torch.tensor([0, 1, 0, 1, 1, 0, 1, 0])
+with torch.no_grad():
+    features = encoder(x)
+optimizer.zero_grad(set_to_none=True)
+loss = nn.CrossEntropyLoss()(head(features), y)
+loss.backward()
+optimizer.step()
+assert all(p.grad is None for p in encoder.parameters())
+assert head.weight.grad is not None
+```
+
+- freezing parameters, setting evaluation mode, and disabling gradient recording have different roles
+- evaluation mode keeps the frozen encoder’s dropout and default batch-norm behaviour fixed; `requires_grad` alone does not do that
+- the head remains outside `no_grad` so its parameters can learn from the cached features
+- to fine-tune, enable the chosen encoder parameters, compute their forward pass with gradients, include them in the optimiser, and deliberately select layer modes
+- smaller learning rates for pretrained layers than for a new head are a common starting choice, not a universal optimum
+
+## caching and evaluating features
+
+- cache embeddings with sample ids, tile coordinates, physical resolution, preprocessing, and checkpoint revision
+- changing encoder weights or input transforms invalidates an old feature cache; cached frozen features cannot update the encoder through backpropagation
+- split patients before outcome-guided feature selection, fine-tuning, or fitting a head, and fit any learned normalisation or pca within training folds
+- compare a simple frozen-feature baseline with more flexible heads on the same splits; fine-tuning is not automatically better with limited labels
+- inspect site or batch effects, nearest-neighbour examples, external performance, and relevant error patterns
+- a pca or umap plot of embeddings is an exploratory display, not proof of transfer quality or a calibrated predictor
+
+## connection to pathology
+
+- [virchow2](../computational-pathology/virchow2.qmd) provides tile embeddings; a [mil head](../computational-pathology/mil.qmd) combines them into a slide-level output
+- a frozen encoder can process tiles in computational batches, while the downstream outcome still belongs to a slide or patient
+- keep that distinction when interpreting validation sample size, class balance, and uncertainty
+
+## references
+
+- [pytorch: transfer learning tutorial](https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html)
+- [pytorch: freezing parameters and evaluation mode](https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html)
+- [paige: virchow2 usage and preprocessing](https://huggingface.co/paige-ai/Virchow2)
+
+next: [attention & transformers](attention-transformers.qmd)

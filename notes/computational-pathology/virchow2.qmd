@@ -2,6 +2,8 @@
 title: "virchow2 & pathology embeddings"
 ---
 
+prerequisites: [embeddings & transfer learning](../deep-learning/embeddings-transfer-learning.qmd) and [attention & transformers](../deep-learning/attention-transformers.qmd)
+
 ## what the encoder contributes
 
 - virchow2 is a self-supervised vision transformer trained on histopathology images; it maps a tile to a reusable numerical representation
@@ -67,4 +69,4 @@ assert embeddings.shape == (2, 2560)
 - [paige: virchow2 model card and pooling recipe](https://huggingface.co/paige-ai/Virchow2)
 - [zimmermann et al.: virchow2 pretraining](https://arxiv.org/abs/2408.00738)
 
-next: [attribution & faithfulness](attribution.qmd)
+next: [multiple instance learning](mil.qmd)

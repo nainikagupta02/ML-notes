@@ -46,6 +46,12 @@ representing high-dimensional data in fewer dimensions.
 :::
 
 ::: {.topic-card}
+## [deep learning foundations](notes/deep-learning/index.qmd)
+
+images, tensors, neural networks, transfer learning, and attention
+:::
+
+::: {.topic-card}
 ## [survival analysis](notes/survival-analysis/index.qmd)
 
 cox models, censoring, and evaluating time-to-event predictions
